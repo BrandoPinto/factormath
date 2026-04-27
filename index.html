@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FactorMath — Juego de Factorización</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f5f3;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:2rem 1rem}
+  #game{width:100%;max-width:620px}
+  h1{font-size:28px;font-weight:600;color:#1a1a1a;margin-bottom:4px}
+  .sub{font-size:15px;color:#666;margin-bottom:1.5rem}
+  .score-bar{display:flex;gap:10px;margin-bottom:1.25rem;flex-wrap:wrap}
+  .pill{background:#fff;border:1px solid #e0e0dc;border-radius:8px;padding:8px 16px;font-size:13px;color:#666}
+  .pill span{font-weight:600;font-size:15px;color:#1a1a1a}
+  #progress{height:5px;background:#e0e0dc;border-radius:3px;margin-bottom:1.5rem;overflow:hidden}
+  #prog-fill{height:100%;background:#185FA5;border-radius:3px;transition:width .4s}
+  #card{background:#fff;border:1px solid #e0e0dc;border-radius:14px;padding:1.75rem}
+  .level-badge{display:inline-block;font-size:12px;padding:4px 12px;border-radius:8px;margin-bottom:1rem;font-weight:500}
+  .lv1{background:#E6F1FB;color:#0C447C}
+  .lv2{background:#FAEEDA;color:#633806}
+  .lv3{background:#FAECE7;color:#712B13}
+  .question{font-size:22px;font-weight:600;color:#1a1a1a;margin-bottom:6px;font-family:'Courier New',monospace}
+  .hint{font-size:13px;color:#888;margin-bottom:1.25rem}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.25rem}
+  .opt{background:#f5f5f3;border:1px solid #ddd;border-radius:8px;padding:14px 10px;font-size:14px;font-family:'Courier New',monospace;color:#1a1a1a;cursor:pointer;text-align:center;transition:background .15s,border .15s}
+  .opt:hover:not(:disabled){background:#eaeae8;border-color:#bbb}
+  .opt.correct{background:#EAF3DE;border-color:#3B6D11;color:#173404;font-weight:600}
+  .opt.wrong{background:#FCEBEB;border-color:#A32D2D;color:#501313}
+  .opt:disabled{cursor:default}
+  #feedback{font-size:14px;min-height:20px;margin-bottom:.75rem;font-weight:600}
+  .f-ok{color:#3B6D11}
+  .f-no{color:#A32D2D}
+  .exp{font-size:13px;color:#555;margin-bottom:1rem;line-height:1.7;background:#f5f5f3;border-radius:8px;padding:10px 14px;font-family:'Courier New',monospace;display:none}
+  #next-btn{background:#fff;border:1px solid #ccc;border-radius:8px;padding:10px 24px;font-size:14px;color:#1a1a1a;cursor:pointer;display:none}
+  #next-btn:hover{background:#f0f0ee}
+  #end-screen{display:none;text-align:center;padding:2.5rem 0}
+  .end-icon{font-size:56px;margin-bottom:1rem}
+  .end-title{font-size:24px;font-weight:600;color:#1a1a1a;margin-bottom:8px}
+  .end-msg{font-size:14px;color:#666;margin-bottom:1.5rem}
+  .end-score{font-size:42px;font-weight:700;color:#185FA5;margin-bottom:1.5rem}
+  #restart{background:#fff;border:1px solid #ccc;border-radius:8px;padding:11px 32px;font-size:14px;cursor:pointer;font-weight:500}
+  #restart:hover{background:#f0f0ee}
+  @media(max-width:480px){.options{grid-template-columns:1fr}.question{font-size:18px}}
+</style>
+</head>
+<body>
+<div id="game">
+  <h1>FactorMath</h1>
+  <p class="sub">Juego interactivo de factorización algebraica — Matemática Básica</p>
+
+  <div id="progress"><div id="prog-fill" style="width:0%"></div></div>
+
+  <div class="score-bar">
+    <div class="pill">Pregunta <span id="qnum">1</span>/10</div>
+    <div class="pill">Puntaje <span id="score">0</span></div>
+    <div class="pill">Nivel <span id="lvl-txt">1</span></div>
+  </div>
+
+  <div id="card">
+    <div id="level-badge" class="level-badge lv1">Nivel 1 — Factor común</div>
+    <p class="question" id="question"></p>
+    <p class="hint" id="hint"></p>
+    <div class="options" id="opts"></div>
+    <div id="feedback"></div>
+    <div class="exp" id="explanation"></div>
+    <button id="next-btn">Siguiente pregunta →</button>
+  </div>
+
+  <div id="end-screen">
+    <div class="end-icon" id="end-icon">⭐</div>
+    <div class="end-title" id="end-title">¡Completaste el juego!</div>
+    <div class="end-score" id="end-score">0/10</div>
+    <div class="end-msg" id="end-msg"></div>
+    <button id="restart" onclick="restart()">Jugar de nuevo</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {level:1,badge:'lv1',lvlName:'Nivel 1 — Factor común',
+   q:'6x² + 9x',hint:'Busca el máximo factor común (MFC)',
+   opts:['3x(2x + 3)','6x(x + 3)','3(2x² + 3x)','x(6x + 9)'],
+   ans:0,exp:'El MFC de 6x² y 9x es 3x → 3x(2x + 3)'},
+  {level:1,badge:'lv1',lvlName:'Nivel 1 — Factor común',
+   q:'4a³ - 8a²',hint:'¿Cuál es el MFC de 4a³ y 8a²?',
+   opts:['4a(a² - 2)','4a²(a - 2)','2a²(2a - 4)','a²(4a - 8)'],
+   ans:1,exp:'El MFC de 4a³ y 8a² es 4a² → 4a²(a - 2)'},
+  {level:1,badge:'lv1',lvlName:'Nivel 1 — Factor común',
+   q:'10x³y - 15x²y²',hint:'Extrae el MFC de ambos términos',
+   opts:['5xy(2x - 3y)','5x²y(2x - 3y)','5x²(2x - 3y²)','10xy(x² - 15y)'],
+   ans:1,exp:'El MFC es 5x²y → 5x²y(2x - 3y)'},
+  {level:2,badge:'lv2',lvlName:'Nivel 2 — Diferencia de cuadrados',
+   q:'x² - 25',hint:'Recuerda: a² - b² = (a+b)(a-b)',
+   opts:['(x - 5)²','(x + 5)(x - 5)','(x + 5)²','(x - 25)(x + 1)'],
+   ans:1,exp:'x² - 25 = x² - 5² = (x + 5)(x - 5)'},
+  {level:2,badge:'lv2',lvlName:'Nivel 2 — Diferencia de cuadrados',
+   q:'4a² - 9b²',hint:'Identifica: a = 2a, b = 3b',
+   opts:['(2a - 3b)²','(4a + 9b)(a - b)','(2a + 3b)(2a - 3b)','(a + b)(4a - 9b)'],
+   ans:2,exp:'4a² - 9b² = (2a)² - (3b)² = (2a + 3b)(2a - 3b)'},
+  {level:2,badge:'lv2',lvlName:'Nivel 2 — Trinomio cuadrado perfecto',
+   q:'x² + 6x + 9',hint:'Forma: a² + 2ab + b² = (a + b)²',
+   opts:['(x + 3)²','(x + 9)(x + 1)','(x + 3)(x - 3)','(x + 6)(x + 3)'],
+   ans:0,exp:'x² + 6x + 9 = x² + 2(3)x + 3² = (x + 3)²'},
+  {level:2,badge:'lv2',lvlName:'Nivel 2 — Trinomio cuadrado perfecto',
+   q:'4x² - 12x + 9',hint:'Verifica si es (2x - 3)²',
+   opts:['(2x - 3)²','(4x - 9)(x - 1)','(2x + 3)²','(2x - 3)(2x + 3)'],
+   ans:0,exp:'(2x - 3)² = 4x² - 12x + 9 ✓ Es TCP con a = 2x, b = 3'},
+  {level:3,badge:'lv3',lvlName:'Nivel 3 — Trinomio general',
+   q:'x² + 5x + 6',hint:'Busca dos números que sumen 5 y multipliquen 6',
+   opts:['(x + 1)(x + 6)','(x + 2)(x + 3)','(x + 6)(x - 1)','(x - 2)(x - 3)'],
+   ans:1,exp:'r + s = 5 y r × s = 6 → r = 2, s = 3 → (x + 2)(x + 3)'},
+  {level:3,badge:'lv3',lvlName:'Nivel 3 — Trinomio general',
+   q:'x² - 7x + 12',hint:'Dos números negativos que sumen -7 y multipliquen 12',
+   opts:['(x - 3)(x - 4)','(x + 3)(x - 4)','(x - 3)(x + 4)','(x - 12)(x + 1)'],
+   ans:0,exp:'-3 + (-4) = -7 y (-3) × (-4) = 12 → (x - 3)(x - 4)'},
+  {level:3,badge:'lv3',lvlName:'Nivel 3 — Factorización combinada',
+   q:'2x² - 8',hint:'Primero saca factor común, luego diferencia de cuadrados',
+   opts:['2(x - 2)(x + 2)','(2x - 4)(x + 2)','2(x² - 4)','(x - 2)² · 2'],
+   ans:0,exp:'2x² - 8 = 2(x² - 4) = 2(x + 2)(x - 2)'}
+];
+
+let cur = 0, score = 0, answered = false;
+
+function load() {
+  const q = questions[cur];
+  document.getElementById('qnum').textContent = cur + 1;
+  document.getElementById('lvl-txt').textContent = q.level;
+  document.getElementById('prog-fill').style.width = ((cur / 10) * 100) + '%';
+  const badge = document.getElementById('level-badge');
+  badge.textContent = q.lvlName;
+  badge.className = 'level-badge ' + q.badge;
+  document.getElementById('question').textContent = 'Factoriza: ' + q.q;
+  document.getElementById('hint').textContent = '💡 ' + q.hint;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = '';
+  const exp = document.getElementById('explanation');
+  exp.style.display = 'none';
+  exp.textContent = '';
+  document.getElementById('next-btn').style.display = 'none';
+  answered = false;
+  const optsDiv = document.getElementById('opts');
+  optsDiv.innerHTML = '';
+  q.opts.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = o;
+    b.onclick = () => pick(i);
+    optsDiv.appendChild(b);
+  });
+}
+
+function pick(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[cur];
+  const btns = document.querySelectorAll('.opt');
+  btns.forEach(b => b.disabled = true);
+  btns[q.ans].classList.add('correct');
+  const fb = document.getElementById('feedback');
+  if (i === q.ans) {
+    score++;
+    document.getElementById('score').textContent = score;
+    fb.textContent = '✓ ¡Correcto!';
+    fb.className = 'f-ok';
+  } else {
+    btns[i].classList.add('wrong');
+    fb.textContent = '✗ Incorrecto. La respuesta correcta está marcada en verde.';
+    fb.className = 'f-no';
+  }
+  const exp = document.getElementById('explanation');
+  exp.textContent = '📘 Explicación: ' + q.exp;
+  exp.style.display = 'block';
+  document.getElementById('next-btn').style.display = 'inline-block';
+}
+
+document.getElementById('next-btn').onclick = () => {
+  cur++;
+  if (cur >= questions.length) { showEnd(); return; }
+  load();
+};
+
+function showEnd() {
+  document.getElementById('card').style.display = 'none';
+  document.querySelector('.score-bar').style.display = 'none';
+  document.getElementById('progress').style.display = 'none';
+  const pct = Math.round((score / 10) * 100);
+  document.getElementById('end-score').textContent = score + '/10 (' + pct + '%)';
+  let icon = '📚', title = '¡Sigue practicando!', msg = 'Repasa los conceptos e intenta de nuevo.';
+  if (score >= 9) { icon = '🏆'; title = '¡Excelente! ¡Dominas la factorización!'; msg = 'Resultado sobresaliente. ¡Eres un crack de las matemáticas!'; }
+  else if (score >= 7) { icon = '⭐'; title = '¡Muy bien!'; msg = 'Estás dominando la factorización. Revisa los ejercicios que fallaste.'; }
+  else if (score >= 5) { icon = '💪'; title = '¡Buen intento!'; msg = 'Vas bien. Repasa los niveles 2 y 3 para mejorar.'; }
+  document.getElementById('end-icon').textContent = icon;
+  document.getElementById('end-title').textContent = title;
+  document.getElementById('end-msg').textContent = msg;
+  document.getElementById('end-screen').style.display = 'block';
+}
+
+function restart() {
+  cur = 0; score = 0; answered = false;
+  document.getElementById('score').textContent = 0;
+  document.getElementById('card').style.display = 'block';
+  document.querySelector('.score-bar').style.display = 'flex';
+  document.getElementById('progress').style.display = 'block';
+  document.getElementById('end-screen').style.display = 'none';
+  load();
+}
+
+load();
+</script>
+</body>
+</html>
